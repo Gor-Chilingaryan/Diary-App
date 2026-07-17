@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Дневник",
+    "slug": "diary-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0F0F14"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yourname.diaryapp"
+    },
+    "android": {
+      "package": "com.yourname.diaryapp",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F0F14"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
