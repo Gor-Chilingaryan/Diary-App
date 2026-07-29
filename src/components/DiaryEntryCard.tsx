@@ -10,8 +10,10 @@ import {
 
 import { COLORS } from '../constants/colors';
 import { getMoodConfig } from '../constants/moods';
+import { getCategoryConfig } from '../constants/categories';
 import { DiaryEntry } from '../types/diary';
 import { formatEntryDate } from '../utils/date';
+import { VoiceNotePlayer } from './VoiceNotePlayer';
 
 interface DiaryEntryCardProps {
   entry: DiaryEntry;
@@ -42,6 +44,7 @@ export function DiaryEntryCard({ entry, index, onDelete }: DiaryEntryCardProps) 
   }, [index, opacity, translateY]);
 
   const mood = getMoodConfig(entry.mood);
+  const categoryConfig = getCategoryConfig(entry.category);
 
   const handlePressIn = () => {
     Animated.spring(scale, { toValue: 0.98, useNativeDriver: true, speed: 40 }).start();
@@ -100,9 +103,21 @@ export function DiaryEntryCard({ entry, index, onDelete }: DiaryEntryCardProps) 
           </TouchableOpacity>
         </View>
 
+        {categoryConfig && (
+          <View style={[styles.tagBadge, { backgroundColor: `${categoryConfig.color}22`, borderColor: categoryConfig.color }]}>
+            <Text style={[styles.tagBadgeText, { color: categoryConfig.color }]}>
+              {categoryConfig.emoji} {categoryConfig.label}
+            </Text>
+          </View>
+        )}
+
         <Text style={styles.cardText} numberOfLines={5}>
           {entry.text}
         </Text>
+
+        {entry.audioUri && (
+          <VoiceNotePlayer uri={entry.audioUri} durationMs={entry.audioDurationMs} />
+        )}
       </TouchableOpacity>
     </Animated.View>
   );
@@ -159,6 +174,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  tagBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    marginBottom: 10,
+  },
+  tagBadgeText: { fontSize: 11, fontWeight: '700' },
   cardText: {
     color: COLORS.text,
     fontSize: 15,

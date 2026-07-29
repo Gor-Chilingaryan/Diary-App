@@ -17,16 +17,26 @@ import {
 import { COLORS } from '../constants/colors';
 import { MOODS } from '../constants/moods';
 import { MoodType } from '../types/diary';
+import { Category } from '../types/category';
+import { CategoryPicker } from './CategoryPicker';
+import { VoiceRecorder, VoiceNoteDraft } from './VoiceRecorder';
+import { deleteVoiceNote } from '../services/audioService';
 
 interface AddEntryModalProps {
   visible: boolean;
   onClose: () => void;
-  onSave: (text: string, mood: MoodType) => void;
+  onSave: (
+    text: string,
+    mood: MoodType,
+    options: { category?: Category; audioUri?: string; audioDurationMs?: number },
+  ) => void;
 }
 
 export function AddEntryModal({ visible, onClose, onSave }: AddEntryModalProps) {
   const [text, setText] = useState('');
   const [selectedMood, setSelectedMood] = useState<MoodType>('neutral');
+  const [category, setCategory] = useState<Category | undefined>(undefined);
+  const [voiceNote, setVoiceNote] = useState<VoiceNoteDraft | null>(null);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').height)).current;
 
   useEffect(() => {
@@ -44,6 +54,8 @@ export function AddEntryModal({ visible, onClose, onSave }: AddEntryModalProps) 
     slideAnim.setValue(Dimensions.get('window').height);
     setText('');
     setSelectedMood('neutral');
+    setCategory(undefined);
+    setVoiceNote(null);
   }, [slideAnim, visible]);
 
   const handleSave = () => {
@@ -53,9 +65,22 @@ export function AddEntryModal({ visible, onClose, onSave }: AddEntryModalProps) 
       return;
     }
 
-    onSave(trimmed, selectedMood);
+    onSave(trimmed, selectedMood, {
+      category,
+      audioUri: voiceNote?.uri,
+      audioDurationMs: voiceNote?.durationMs,
+    });
     setText('');
     setSelectedMood('neutral');
+    setCategory(undefined);
+    setVoiceNote(null);
+  };
+
+  const handleClose = () => {
+    // discard an unsaved recording so it doesn't linger on disk
+    if (voiceNote) void deleteVoiceNote(voiceNote.uri);
+    setVoiceNote(null);
+    onClose();
   };
 
   return (
@@ -63,7 +88,7 @@ export function AddEntryModal({ visible, onClose, onSave }: AddEntryModalProps) 
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
       statusBarTranslucent
     >
       <View style={styles.modalOverlay}>
@@ -82,60 +107,67 @@ export function AddEntryModal({ visible, onClose, onSave }: AddEntryModalProps) 
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Новая запись</Text>
               <TouchableOpacity
-                onPress={onClose}
+                onPress={handleClose}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Text style={styles.modalClose}>Отмена</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.sectionLabel}>Как настроение?</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.moodRow}
-            >
-              {MOODS.map((mood) => {
-                const isSelected = mood.type === selectedMood;
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={styles.sectionLabel}>Как настроение?</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.moodRow}
+              >
+                {MOODS.map((mood) => {
+                  const isSelected = mood.type === selectedMood;
 
-                return (
-                  <TouchableOpacity
-                    key={mood.type}
-                    onPress={() => setSelectedMood(mood.type)}
-                    style={[
-                      styles.moodOption,
-                      {
-                        backgroundColor: isSelected ? `${mood.color}25` : COLORS.surfaceElevated,
-                        borderColor: isSelected ? mood.color : COLORS.border,
-                      },
-                    ]}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.moodOptionEmoji}>{mood.emoji}</Text>
-                    <Text
+                  return (
+                    <TouchableOpacity
+                      key={mood.type}
+                      onPress={() => setSelectedMood(mood.type)}
                       style={[
-                        styles.moodOptionLabel,
-                        { color: isSelected ? mood.color : COLORS.textSecondary },
+                        styles.moodOption,
+                        {
+                          backgroundColor: isSelected ? `${mood.color}25` : COLORS.surfaceElevated,
+                          borderColor: isSelected ? mood.color : COLORS.border,
+                        },
                       ]}
+                      activeOpacity={0.8}
                     >
-                      {mood.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                      <Text style={styles.moodOptionEmoji}>{mood.emoji}</Text>
+                      <Text
+                        style={[
+                          styles.moodOptionLabel,
+                          { color: isSelected ? mood.color : COLORS.textSecondary },
+                        ]}
+                      >
+                        {mood.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
-            <Text style={styles.sectionLabel}>Что произошло?</Text>
-            <TextInput
-              style={styles.textInput}
-              multiline
-              placeholder="Опишите свой день, мысли, эмоции..."
-              placeholderTextColor={COLORS.textTertiary}
-              value={text}
-              onChangeText={setText}
-              textAlignVertical="top"
-              autoFocus
-            />
+              <Text style={styles.sectionLabel}>Тег</Text>
+              <CategoryPicker value={category} onChange={setCategory} />
+
+              <Text style={styles.sectionLabel}>Что произошло?</Text>
+              <TextInput
+                style={styles.textInput}
+                multiline
+                placeholder="Опишите свой день, мысли, эмоции..."
+                placeholderTextColor={COLORS.textTertiary}
+                value={text}
+                onChangeText={setText}
+                textAlignVertical="top"
+              />
+
+              <Text style={styles.sectionLabel}>Голосовая заметка (необязательно)</Text>
+              <VoiceRecorder value={voiceNote} onChange={setVoiceNote} />
+            </ScrollView>
 
             <TouchableOpacity
               style={[styles.saveBtn, !text.trim() && styles.saveBtnDisabled]}
@@ -237,7 +269,7 @@ const styles = StyleSheet.create({
     padding: 16,
     minHeight: 140,
     maxHeight: 220,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   saveBtn: {
     backgroundColor: COLORS.accent,
@@ -245,6 +277,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 4,
   },
   saveBtnDisabled: {
     backgroundColor: COLORS.surfaceElevated,

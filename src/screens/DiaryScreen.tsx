@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   FlatList,
@@ -18,36 +18,58 @@ import { EmptyState } from '../components/EmptyState';
 import { AddGoalModal } from '../components/AddGoalModal';
 import { GoalsSection } from '../components/GoalsSection';
 import { ProfileModal } from '../components/ProfileModal';
+import { CategoryFilterBar } from '../components/CategoryFilterBar';
 import { COLORS } from '../constants/colors';
 import { useDiaryEntries } from '../hooks/useDiaryEntries';
 import { useGoals } from '../hooks/useGoals';
 import { useProfile } from '../hooks/useProfile';
 import { MoodType } from '../types/diary';
+import { Category } from '../types/category';
 import { UserProfile } from '../types/profile';
 import { pluralizeEntries } from '../utils/pluralize';
 import { configureNotifications } from '../services/notificationService';
 
 export default function DiaryScreen() {
   const { entries, isLoaded, addEntry, deleteEntry } = useDiaryEntries();
-  const { goals, activeGoals, completedGoals, failedGoals, addGoal, completeGoal, deleteGoal } = useGoals();
+  const {
+    goals,
+    activeGoals,
+    completedGoals,
+    failedGoals,
+    addGoal,
+    completeGoal,
+    deleteGoal,
+    toggleSubTask,
+  } = useGoals();
   const { profile, updateProfile } = useProfile();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [profileModalVisible, setProfileModalVisible] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<Category | null>(null);
   const fabScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     void configureNotifications();
   }, []);
 
-  const handleSaveEntry = (text: string, mood: MoodType) => {
-    addEntry(text, mood);
+  const handleSaveEntry = (
+    text: string,
+    mood: MoodType,
+    options: { category?: Category; audioUri?: string; audioDurationMs?: number },
+  ) => {
+    addEntry(text, mood, options);
     setModalVisible(false);
   };
 
-  const handleSaveGoal = (title: string, description: string, deadline: number) => {
-    addGoal(title, description, deadline);
+  const handleSaveGoal = (
+    title: string,
+    description: string,
+    deadline: number,
+    category: Category | undefined,
+    subTasks: Parameters<typeof addGoal>[4],
+  ) => {
+    addGoal(title, description, deadline, category, subTasks);
     setGoalModalVisible(false);
   };
 
@@ -66,6 +88,24 @@ export default function DiaryScreen() {
   };
 
   const latestEntry = entries.length > 0 ? entries[0] : null;
+
+  const filteredEntries = useMemo(
+    () => (categoryFilter ? entries.filter((entry) => entry.category === categoryFilter) : entries),
+    [entries, categoryFilter],
+  );
+
+  const filteredActiveGoals = useMemo(
+    () => (categoryFilter ? activeGoals.filter((goal) => goal.category === categoryFilter) : activeGoals),
+    [activeGoals, categoryFilter],
+  );
+  const filteredCompletedGoals = useMemo(
+    () => (categoryFilter ? completedGoals.filter((goal) => goal.category === categoryFilter) : completedGoals),
+    [completedGoals, categoryFilter],
+  );
+  const filteredFailedGoals = useMemo(
+    () => (categoryFilter ? failedGoals.filter((goal) => goal.category === categoryFilter) : failedGoals),
+    [failedGoals, categoryFilter],
+  );
 
   const subtitle = isLoaded
     ? entries.length === 0
@@ -93,8 +133,10 @@ export default function DiaryScreen() {
         </TouchableOpacity>
       </View>
 
+      <CategoryFilterBar value={categoryFilter} onChange={setCategoryFilter} />
+
       <FlatList
-        data={entries}
+        data={filteredEntries}
         keyExtractor={(item) => item.id}
         renderItem={({ item, index }) => (
           <DiaryEntryCard entry={item} index={index} onDelete={deleteEntry} />
@@ -102,17 +144,18 @@ export default function DiaryScreen() {
         ListHeaderComponent={
           <GoalsSection
             goals={goals}
-            activeGoals={activeGoals}
-            completedGoals={completedGoals}
-            failedGoals={failedGoals}
+            activeGoals={filteredActiveGoals}
+            completedGoals={filteredCompletedGoals}
+            failedGoals={filteredFailedGoals}
             profile={profile}
             latestEntry={latestEntry}
             onAddGoal={() => setGoalModalVisible(true)}
             onComplete={completeGoal}
             onDelete={deleteGoal}
+            onToggleSubTask={toggleSubTask}
           />
         }
-        contentContainerStyle={[styles.listContent, entries.length === 0 && styles.listEmpty]}
+        contentContainerStyle={[styles.listContent, filteredEntries.length === 0 && styles.listEmpty]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={isLoaded ? <EmptyState /> : null}
       />
@@ -144,7 +187,7 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 20,
+    paddingBottom: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

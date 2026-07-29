@@ -16,11 +16,21 @@ import {
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 
 import { COLORS } from '../constants/colors';
+import { Category } from '../types/category';
+import { SubTask } from '../types/goal';
+import { CategoryPicker } from './CategoryPicker';
+import { SubTaskEditor } from './SubTaskEditor';
 
 interface AddGoalModalProps {
   visible: boolean;
   onClose: () => void;
-  onSave: (title: string, description: string, deadline: number) => void;
+  onSave: (
+    title: string,
+    description: string,
+    deadline: number,
+    category: Category | undefined,
+    subTasks: SubTask[],
+  ) => void;
 }
 
 function getDefaultDeadline(): Date {
@@ -35,6 +45,8 @@ export function AddGoalModal({ visible, onClose, onSave }: AddGoalModalProps) {
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState<Date>(getDefaultDeadline());
   const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
+  const [category, setCategory] = useState<Category | undefined>(undefined);
+  const [subTasks, setSubTasks] = useState<SubTask[]>([]);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').height)).current;
 
   useEffect(() => {
@@ -54,6 +66,8 @@ export function AddGoalModal({ visible, onClose, onSave }: AddGoalModalProps) {
     setDescription('');
     setDeadline(getDefaultDeadline());
     setPickerMode(null);
+    setCategory(undefined);
+    setSubTasks([]);
   }, [slideAnim, visible]);
 
   const handleSave = () => {
@@ -68,7 +82,7 @@ export function AddGoalModal({ visible, onClose, onSave }: AddGoalModalProps) {
       return;
     }
 
-    onSave(trimmedTitle, description, deadline.getTime());
+    onSave(trimmedTitle, description, deadline.getTime(), category, subTasks);
   };
 
   const handlePickerChange = (event: DateTimePickerEvent, selected?: Date) => {
@@ -126,6 +140,9 @@ export function AddGoalModal({ visible, onClose, onSave }: AddGoalModalProps) {
                 textAlignVertical="top"
               />
 
+              <Text style={styles.sectionLabel}>Тег</Text>
+              <CategoryPicker value={category} onChange={setCategory} />
+
               <Text style={styles.sectionLabel}>Срок</Text>
               <View style={styles.deadlineRow}>
                 <TouchableOpacity style={styles.deadlineBtn} onPress={() => setPickerMode('date')} activeOpacity={0.8}>
@@ -152,6 +169,9 @@ export function AddGoalModal({ visible, onClose, onSave }: AddGoalModalProps) {
                   <Text style={styles.pickerDoneBtnText}>Готово</Text>
                 </TouchableOpacity>
               )}
+
+              <Text style={[styles.sectionLabel, { marginTop: 4 }]}>Подзадачи (необязательно)</Text>
+              <SubTaskEditor subTasks={subTasks} onChange={setSubTasks} />
             </ScrollView>
 
             <TouchableOpacity

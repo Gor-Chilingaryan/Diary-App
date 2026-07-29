@@ -33,30 +33,12 @@ function getBucket(deadline: number, now: number): Bucket {
 }
 
 const TEMPLATES: Record<Bucket, string[]> = {
-	overdue: [
-		'Срок «{title}» истёк. Ещё не поздно — заверши цель или честно отпусти её и иди дальше.',
-		'«{title}» ждёт дольше срока. Один маленький шаг сегодня всё изменит.',
-	],
-	urgent: [
-		'Осталось совсем немного времени на «{title}». Ты справишься — сделай последний рывок!',
-		'Финишная прямая для «{title}»! Соберись, у тебя всё получится.',
-	],
-	today: [
-		'Сегодня дедлайн по «{title}». Ты долго к этому шёл — доведи дело до конца!',
-		'«{title}» нужно завершить сегодня. Вперёд, ты уже почти у цели!',
-	],
-	soon: [
-		'«{title}» — совсем скоро. Спланируй следующий шаг прямо сейчас.',
-		'До «{title}» пара дней. Маленькие шаги каждый день приближают к результату.',
-	],
-	thisWeek: [
-		'На «{title}» есть ещё неделя. Отличное время двигаться уверенно и без спешки.',
-		'У тебя есть время на «{title}» — используй его с умом, шаг за шагом.',
-	],
-	later: [
-		'«{title}» — цель на перспективу. Начни с малого уже сегодня.',
-		'Впереди достаточно времени для «{title}». Главное — не откладывать первый шаг.',
-	],
+	overdue: ['Срок «{title}» истёк — заверши или отпусти цель.'],
+	urgent: ['Мало времени на «{title}» — сделай рывок!'],
+	today: ['Дедлайн «{title}» сегодня — доведи до конца!'],
+	soon: ['«{title}» скоро — спланируй следующий шаг.'],
+	thisWeek: ['На «{title}» есть неделя — двигайся уверенно.'],
+	later: ['«{title}» — начни с малого уже сегодня.'],
 }
 
 function pick(list: string[]): string {
@@ -77,7 +59,7 @@ export function getOfflineDailyMotivation(
 ): string {
 	const active = goals.filter(g => g.status === 'active')
 	if (active.length === 0) {
-		return 'Пока нет активных целей. Самое время поставить новую!'
+		return 'Активных целей нет — самое время поставить новую!'
 	}
 
 	const nearest = [...active].sort((a, b) => a.deadline - b.deadline)[0]
@@ -134,7 +116,11 @@ const TONE_INSTRUCTIONS: Record<AITone, string> = {
 const NEGATIVE_CONSTRAINTS =
 	'Не используй клише и штампы (например: "верь в себя", "путь к цели", "свершения", "не сдавайся"). ' +
 	'Пиши живым, естественным человеческим языком, как будто говоришь напрямую. ' +
-	'Без markdown, без звёздочек, без кавычек. Ответ — 1-2 предложения на русском.'
+	'Без markdown, без звёздочек, без кавычек. Строго 1-2 коротких предложения, максимум 15 слов. ' +
+	'Без приветствий и вводных фраз — сразу к сути.'
+
+const SYSTEM_PROMPT =
+	'Пиши строго 1-2 короткими предложениями (максимум 15 слов). Без приветствий и вводных фраз. Сразу к сути.'
 
 function buildProfileContext(profile: UserProfile): string {
 	const parts = [`Пользователя зовут ${profile.name}.`]
@@ -220,9 +206,12 @@ async function callGroq(prompt: string, apiKey: string): Promise<string> {
 		},
 		body: JSON.stringify({
 			model: GROQ_MODEL,
-			messages: [{ role: 'user', content: prompt }],
+			messages: [
+				{ role: 'system', content: SYSTEM_PROMPT },
+				{ role: 'user', content: prompt },
+			],
 			temperature: 0.6,
-			max_tokens: 120,
+			max_tokens: 50,
 		}),
 		signal: controller.signal,
 	}).finally(() => clearTimeout(timeoutId))

@@ -1,31 +1,53 @@
 {
-  "expo": {
-    "name": "Дневник",
-    "slug": "diary-app",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "splash": {
-      "backgroundColor": "#0F0F14"
-    },
-    "assetBundlePatterns": ["**/*"],
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.yourname.diaryapp"
-    },
-    "android": {
-      "package": "com.yourname.diaryapp",
-      "adaptiveIcon": {
-        "backgroundColor": "#0F0F14"
-      },
-      "permissions": ["SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"]
-    },
-    "web": {
-      "bundler": "metro"
-    },
-    "plugins": [
-      ["expo-notifications", { "icon": "./assets/icon.png", "color": "#8B5CF6" }]
-    ]
-  }
+	"expo": {
+		"name": "DiAry",
+		"slug": "diary-app",
+		"version": "1.0.0",
+		"orientation": "portrait",
+		"icon": "./assets/icon.png",
+		"userInterfaceStyle": "dark",
+		"splash": {
+			"image": "./assets/splash.png",
+			"resizeMode": "contain",
+			"backgroundColor": "#121212"
+		},
+		"assetBundlePatterns": ["**/*"],
+		"ios": {
+			"supportsTablet": true,
+			"bundleIdentifier": "com.diaryapp.mobile",
+			"infoPlist": {
+				"NSMicrophoneUsageDescription": "Диктофон используется для голосовых заметок к записям дневника."
+			}
+		},
+		"android": {
+			"package": "com.diaryapp.mobile",
+			"adaptiveIcon": {
+				"foregroundImage": "./assets/adaptive-icon.png",
+				"backgroundColor": "#0F0F14"
+			},
+			"permissions": [
+				"SCHEDULE_EXACT_ALARM",
+				"RECEIVE_BOOT_COMPLETED",
+				"RECORD_AUDIO"
+			]
+		},
+		"web": {
+			"bundler": "metro"
+		},
+		"plugins": [
+			[
+				"expo-notifications",
+				{
+					"icon": "./assets/icon.png",
+					"color": "#8B5CF6"
+				}
+			],
+			[
+				"expo-av",
+				{
+					"microphonePermission": "Диктофон используется для голосовых заметок к записям дневника."
+				}
+			]
+		]
+	}
 }

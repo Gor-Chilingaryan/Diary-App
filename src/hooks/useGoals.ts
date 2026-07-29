@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { Goal, GoalStatus } from '../types/goal';
+import { Goal, GoalStatus, SubTask } from '../types/goal';
+import { Category } from '../types/category';
 import { generateId } from '../utils/id';
 import { loadGoals, saveGoals } from '../services/goalStorage';
 import {
@@ -78,19 +79,30 @@ export function useGoals() {
     }
   }, [goals, isLoaded]);
 
-  const addGoal = useCallback((title: string, description: string, deadline: number) => {
-    const newGoal: Goal = {
-      id: generateId(),
-      title,
-      description: description.trim().length > 0 ? description.trim() : undefined,
-      deadline,
-      status: 'active',
-      createdAt: Date.now(),
-    };
+  const addGoal = useCallback(
+    (
+      title: string,
+      description: string,
+      deadline: number,
+      category?: Category,
+      subTasks: SubTask[] = [],
+    ) => {
+      const newGoal: Goal = {
+        id: generateId(),
+        title,
+        description: description.trim().length > 0 ? description.trim() : undefined,
+        deadline,
+        status: 'active',
+        createdAt: Date.now(),
+        category,
+        subTasks,
+      };
 
-    setGoals((current) => sortGoals([newGoal, ...current]));
-    void scheduleDeadlineNotification(newGoal);
-  }, []);
+      setGoals((current) => sortGoals([newGoal, ...current]));
+      void scheduleDeadlineNotification(newGoal);
+    },
+    [],
+  );
 
   const completeGoal = useCallback((id: string) => {
     setGoals((current) =>
@@ -104,6 +116,20 @@ export function useGoals() {
     void cancelGoalNotifications(id);
   }, []);
 
+  const toggleSubTask = useCallback((goalId: string, subTaskId: string) => {
+    setGoals((current) =>
+      current.map((goal) => {
+        if (goal.id !== goalId) return goal;
+        return {
+          ...goal,
+          subTasks: goal.subTasks.map((task) =>
+            task.id === subTaskId ? { ...task, completed: !task.completed } : task,
+          ),
+        };
+      }),
+    );
+  }, []);
+
   return {
     goals,
     activeGoals: goals.filter((g) => g.status === 'active'),
@@ -113,5 +139,6 @@ export function useGoals() {
     addGoal,
     completeGoal,
     deleteGoal,
+    toggleSubTask,
   };
 }

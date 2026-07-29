@@ -2,13 +2,16 @@ import React from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { COLORS } from '../constants/colors';
+import { getCategoryConfig } from '../constants/categories';
 import { Goal } from '../types/goal';
 import { formatDeadline, getCountdownLabel } from '../utils/date';
+import { SubTaskChecklist } from './SubTaskChecklist';
 
 interface GoalCardProps {
   goal: Goal;
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
+  onToggleSubTask: (goalId: string, subTaskId: string) => void;
 }
 
 const STATUS_META: Record<Goal['status'], { label: string; color: string }> = {
@@ -17,8 +20,9 @@ const STATUS_META: Record<Goal['status'], { label: string; color: string }> = {
   failed: { label: 'Просрочена', color: COLORS.danger },
 };
 
-export function GoalCard({ goal, onComplete, onDelete }: GoalCardProps) {
+export function GoalCard({ goal, onComplete, onDelete, onToggleSubTask }: GoalCardProps) {
   const meta = STATUS_META[goal.status];
+  const categoryConfig = getCategoryConfig(goal.category);
 
   const handleDeletePress = () => {
     Alert.alert('Удалить цель?', 'Это действие нельзя отменить.', [
@@ -41,9 +45,23 @@ export function GoalCard({ goal, onComplete, onDelete }: GoalCardProps) {
         </TouchableOpacity>
       </View>
 
+      {categoryConfig && (
+        <View style={[styles.tagBadge, { backgroundColor: `${categoryConfig.color}22`, borderColor: categoryConfig.color }]}>
+          <Text style={[styles.tagBadgeText, { color: categoryConfig.color }]}>
+            {categoryConfig.emoji} {categoryConfig.label}
+          </Text>
+        </View>
+      )}
+
       {goal.description ? (
         <Text style={styles.description} numberOfLines={3}>{goal.description}</Text>
       ) : null}
+
+      <SubTaskChecklist
+        subTasks={goal.subTasks}
+        onToggle={(subTaskId) => onToggleSubTask(goal.id, subTaskId)}
+        interactive={goal.status === 'active'}
+      />
 
       <View style={styles.footerRow}>
         <View>
@@ -103,6 +121,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  tagBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    marginBottom: 8,
+  },
+  tagBadgeText: { fontSize: 11, fontWeight: '700' },
   description: {
     color: COLORS.textSecondary,
     fontSize: 13,
@@ -113,6 +140,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
+    marginTop: 8,
   },
   deadline: {
     color: COLORS.textTertiary,

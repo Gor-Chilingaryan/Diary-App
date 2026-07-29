@@ -1,3 +1,5 @@
+import { Category } from './category';
+
 export type MoodType = 'great' | 'good' | 'neutral' | 'bad' | 'terrible';
 
 export interface MoodConfig {
@@ -12,4 +14,7 @@ export interface DiaryEntry {
   text: string;
   mood: MoodType;
   createdAt: number;
+  category?: Category;
+  audioUri?: string;
+  audioDurationMs?: number;
 }

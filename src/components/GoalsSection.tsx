@@ -19,6 +19,7 @@ interface GoalsSectionProps {
   onAddGoal: () => void;
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
+  onToggleSubTask: (goalId: string, subTaskId: string) => void;
 }
 
 export function GoalsSection({
@@ -31,6 +32,7 @@ export function GoalsSection({
   onAddGoal,
   onComplete,
   onDelete,
+  onToggleSubTask,
 }: GoalsSectionProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
@@ -61,7 +63,13 @@ export function GoalsSection({
             <Text style={styles.emptyText}>Пока нет активных целей. Добавьте первую!</Text>
           ) : (
             activeGoals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} onComplete={onComplete} onDelete={onDelete} />
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                onComplete={onComplete}
+                onDelete={onDelete}
+                onToggleSubTask={onToggleSubTask}
+              />
             ))
           )}
 
@@ -74,7 +82,13 @@ export function GoalsSection({
           )}
 
           {showArchive && archived.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} onComplete={onComplete} onDelete={onDelete} />
+            <GoalCard
+              key={goal.id}
+              goal={goal}
+              onComplete={onComplete}
+              onDelete={onDelete}
+              onToggleSubTask={onToggleSubTask}
+            />
           ))}
         </View>
       )}
