@@ -15,7 +15,8 @@ const GROQ_MODEL = 'llama-3.1-8b-instant'
 let skipGroqUntil = 0
 
 function getGroqApiKey(): string {
-	return (process.env.EXPO_PUBLIC_GROQ_API_KEY ?? '').trim()
+	const env = process.env as Record<string, string | undefined>
+	return (env.EXPO_PUBLIC_GROQ_API_KEY ?? '').trim()
 }
 
 function isLikelyGroqApiKey(apiKey: string): boolean {

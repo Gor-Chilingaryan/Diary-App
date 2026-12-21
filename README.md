@@ -7,7 +7,7 @@ A personal diary and goals app built with React Native (Expo) and TypeScript.
 - Diary entries with mood, category, and optional voice notes
 - Goals with subtasks and progress tracking
 - Category filter for entries and goals
-- AI motivation banner (Groq API; works offline without a key)
+- AI motivation banner (Groq API; falls back to offline messages without a key)
 - Local storage via AsyncStorage
 - Notifications support
 - Dark theme UI
@@ -34,7 +34,7 @@ npm install
 cp .env.example .env
 ```
 
-Then set your Groq API key in `.env`:
+Then set your Groq API key in `.env` (the key is bundled into the client app; use a restricted development key and do not ship a personal production key in a public build):
 
 ```
 EXPO_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
@@ -97,7 +97,11 @@ diary-app/
 - AsyncStorage — local persistence
 - expo-av / expo-file-system — voice notes
 - expo-notifications — reminders
-- Groq API — AI motivation messages
+- Groq API — optional AI motivation messages; offline fallback is available
+
+## Privacy and limitations
+
+Diary data is stored locally with AsyncStorage. Voice recordings and profile data are device-local according to the current storage implementation; uninstalling the app may remove them. The optional AI motivation feature sends its prompt context to Groq when configured. Notifications and microphone access require device permissions. No cloud sync or automated test script is configured.
 
 ## License
 
